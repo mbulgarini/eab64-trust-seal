@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EAB-64 Trust Seal — Del Sandbox al Sello de Confianza Técnica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy: #0a0e1a;
+    --navy-2: #0f1526;
+    --panel: #121a2e;
+    --line: #232d45;
+    --lime: #c8ff3d;
+    --brass: #c9a86a;
+    --ink: #e8ecf5;
+    --ink-dim: #8b94ab;
+    --ink-faint: #545e78;
+    --vh: 1vh;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{
+    background:var(--navy);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    height:100%;
+    overflow:hidden;
+  }
+  #hash-bg{ position:fixed; inset:0; z-index:0; opacity:0.14; pointer-events:none; }
+  .display{ font-family:'Bebas Neue', sans-serif; letter-spacing:0.02em; line-height:0.92; text-transform:uppercase; }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  #deck{
+    display:flex;
+    height:calc(var(--vh, 1vh) * 100);
+    width:100vw;
+    transition:transform 0.65s cubic-bezier(.65,0,.35,1);
+    position:relative; z-index:1;
+  }
+  .slide{
+    flex:0 0 100vw;
+    height:calc(var(--vh, 1vh) * 100);
+    display:flex; flex-direction:column; justify-content:center;
+    padding:4.2vh 6vw;
+    position:relative;
+    border-right:1px solid var(--line);
+  }
+  .slide-inner{ max-height:100%; overflow-y:auto; }
+  .slide-inner::-webkit-scrollbar{ display:none; }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:0.72rem; letter-spacing:0.25em;
+    text-transform:uppercase; color:var(--lime); margin-bottom:1rem; display:flex; align-items:center; gap:0.8rem;
+  }
+  .eyebrow::before{ content:''; width:24px; height:1px; background:var(--lime); }
+  h2{ font-size:clamp(1.8rem, 4vw, 3.6rem); color:var(--ink); margin-bottom:1rem; }
+  .lede{ font-size:clamp(0.95rem, 1.2vw, 1.15rem); color:var(--ink-dim); max-width:46ch; font-weight:300; line-height:1.5; }
+  .accent{ color:var(--lime); }
+  .brass{ color:var(--brass); }
+
+  #hero .slide-inner{ height:100%; display:flex; flex-direction:column; justify-content:space-between; }
+  .hero-top{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono', monospace; font-size:0.75rem; color:var(--ink-faint); letter-spacing:0.1em;}
+  .hero-mid{ margin:auto 0; }
+  .hero-mid .display{ font-size:clamp(2.4rem, 7vw, 6rem); }
+  .hero-sub{ margin-top:1.2rem; font-size:clamp(0.95rem,1.5vw,1.3rem); color:var(--ink-dim); max-width:40ch; font-weight:300;}
+  .hero-bottom{ display:flex; justify-content:space-between; align-items:flex-end; font-family:'IBM Plex Mono', monospace; font-size:0.8rem; color:var(--ink-faint); padding-top:1.5rem;}
+  .hero-author{ text-align:right; }
+  .hero-author strong{ display:block; color:var(--ink); font-size:0.95rem; font-weight:500;}
+
+  .grid2{ display:grid; grid-template-columns:1fr 1.1fr; gap:4vw; align-items:start; }
+  @media(max-width:900px){ .grid2{ grid-template-columns:1fr; } }
+
+  .verdict-row{ display:flex; align-items:center; gap:1rem; padding:0.8rem 0; border-top:1px solid var(--line); font-family:'IBM Plex Mono', monospace; font-size:0.9rem; }
+  .verdict-row:last-child{ border-bottom:1px solid var(--line); }
+  .mark{ font-size:1.15rem; width:1.5rem; }
+  .mark.yes{ color:var(--lime); }
+  .mark.no{ color:#ff5470; }
+
+  .roles{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.5px; background:var(--line); margin-top:1.6rem; }
+  @media(max-width:900px){ .roles{ grid-template-columns:1fr; } }
+  .role-card{ background:var(--navy-2); padding:1.5rem 1.4rem; }
+  .role-card .tag{ font-family:'IBM Plex Mono',monospace; font-size:0.68rem; color:var(--lime); letter-spacing:0.15em; text-transform:uppercase; }
+  .role-card h3{ font-family:'Bebas Neue',sans-serif; font-size:1.4rem; margin:0.5rem 0 0.6rem; text-transform:uppercase; }
+  .role-card p{ color:var(--ink-dim); font-size:0.85rem; line-height:1.45; font-weight:300; }
+
+  .levels{ margin-top:1.6rem; display:flex; flex-direction:column; }
+  .level{ display:grid; grid-template-columns:70px 1fr; gap:1.2rem; padding:1.1rem 0; border-top:1px solid var(--line); align-items:start; }
+  .level:last-child{ border-bottom:1px solid var(--line); }
+  .level .num{ font-family:'Bebas Neue',sans-serif; font-size:2.2rem; color:var(--ink-faint); line-height:1; }
+  .level.active .num{ color:var(--lime); }
+  .level h4{ font-family:'IBM Plex Mono',monospace; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink); margin-bottom:0.3rem; }
+  .level p{ color:var(--ink-dim); font-size:0.87rem; font-weight:300; max-width:62ch; }
+
+  #evidencia .slide-inner{ display:flex; flex-direction:column; align-items:center; height:100%; justify-content:center; }
+  .cert-wrap{ display:flex; justify-content:center; align-items:center; gap:5vw; flex-wrap:wrap; margin-top:1.4rem;}
+  .cert-card{ background:var(--panel); border:1px solid var(--line); width:min(380px,86vw); padding:1.6rem; position:relative; overflow:hidden; }
+  .cert-card::before{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(115deg, rgba(200,255,61,0.03) 0 2px, transparent 2px 14px); }
+  .cert-row{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:0.76rem; padding:0.45rem 0; border-bottom:1px dashed var(--line); }
+  .cert-row .k{ color:var(--ink-faint); }
+  .cert-row .v{ color:var(--ink); }
+  .cert-row .v.yes{ color:var(--lime); }
+  .cert-hash{ font-family:'IBM Plex Mono',monospace; font-size:0.64rem; color:var(--ink-faint); word-break:break-all; margin-top:0.8rem; line-height:1.5; }
+  .seal{ width:150px; height:150px; border-radius:50%; border:2px solid var(--brass); display:flex; align-items:center; justify-content:center; position:relative; flex-shrink:0; opacity:0; transform:scale(2.2) rotate(-18deg); transition:opacity 0.5s ease, transform 0.55s cubic-bezier(.2,.9,.25,1.2); }
+  .seal.stamped{ opacity:1; transform:scale(1) rotate(-8deg); }
+  .seal::before{ content:''; position:absolute; inset:8px; border-radius:50%; border:1px dashed var(--brass); opacity:0.5; }
+  .seal-text{ text-align:center; font-family:'Bebas Neue',sans-serif; color:var(--brass); letter-spacing:0.05em; }
+  .seal-text .big{ font-size:0.95rem; display:block; }
+  .seal-text .small{ font-family:'IBM Plex Mono',monospace; font-size:0.52rem; letter-spacing:0.16em; color:var(--brass); opacity:0.85; text-transform:uppercase; margin-top:0.25rem; display:block; }
+
+  .tiers{ display:flex; gap:0.9rem; margin-top:1.3rem; flex-wrap:wrap; justify-content:center; }
+  .tier{ flex:1; min-width:150px; max-width:220px; text-align:center; padding:1rem 0.9rem; border:1px solid var(--line); background:var(--navy-2); }
+  .tier .badge{ width:30px; height:30px; border-radius:50%; margin:0 auto 0.5rem; border:2px solid var(--line); }
+  .tier-cobre .badge{ border-color:#c98a4b; }
+  .tier-plata .badge{ border-color:#c7cdd9; }
+  .tier-oro .badge{ border-color:var(--lime); }
+  .tier h5{ font-family:'IBM Plex Mono',monospace; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.35rem; }
+  .tier-cobre h5{ color:#c98a4b; }
+  .tier-plata h5{ color:#d7dce6; }
+  .tier-oro h5{ color:var(--lime); }
+  .tier p{ font-size:0.7rem; color:var(--ink-dim); font-weight:300; line-height:1.35; }
+
+  .flat-list{ margin-top:1.6rem; }
+  .flat-item{ display:grid; grid-template-columns:auto 1fr; gap:1.2rem; padding:1rem 0; border-top:1px solid var(--line); }
+  .flat-item:last-child{border-bottom:1px solid var(--line);}
+  .flat-item .idx{ font-family:'IBM Plex Mono',monospace; color:var(--lime); font-size:0.8rem; padding-top:0.15rem;}
+  .flat-item p{ color:var(--ink-dim); font-weight:300; font-size:0.92rem; max-width:58ch;}
+  .flat-item strong{ color:var(--ink); font-weight:500;}
+
+  .split{ display:flex; gap:0; margin-top:1.8rem; border:1px solid var(--line); }
+  @media(max-width:900px){ .split{flex-direction:column;} }
+  .split > div{ flex:1; padding:1.6rem; }
+  .split > div:first-child{ border-right:1px solid var(--line); }
+  @media(max-width:900px){ .split > div:first-child{ border-right:none; border-bottom:1px solid var(--line);} }
+  .split .tag{ font-family:'IBM Plex Mono',monospace; font-size:0.68rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--ink-faint);}
+  .split h4{ font-family:'Bebas Neue',sans-serif; font-size:1.4rem; margin:0.4rem 0 0.6rem; }
+  .split p{ color:var(--ink-dim); font-size:0.87rem; font-weight:300; line-height:1.5;}
+
+  .fee-table{ margin-top:1.6rem; width:100%; border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:0.82rem;}
+  .fee-table td{ padding:0.75rem 0.4rem; border-top:1px solid var(--line); color:var(--ink-dim); }
+  .fee-table tr:last-child td{ border-bottom:1px solid var(--line); }
+  .fee-table td:first-child{ color:var(--ink); width:55%; }
+  .fee-table td:last-child{ text-align:right; color:var(--lime); }
+  .split-bar{ display:flex; height:9px; margin-top:1.8rem; overflow:hidden; }
+  .sb-1{ background:var(--lime); width:60%; }
+  .sb-2{ background:var(--brass); width:30%; }
+  .sb-3{ background:var(--ink-faint); width:10%;}
+  .split-legend{ display:flex; gap:1.2rem; margin-top:0.7rem; font-family:'IBM Plex Mono',monospace; font-size:0.7rem; color:var(--ink-dim); flex-wrap:wrap;}
+
+  .steps{ display:grid; grid-template-columns:repeat(4,1fr); gap:1.5px; background:var(--line); margin-top:1.8rem; }
+  @media(max-width:900px){ .steps{ grid-template-columns:1fr; } }
+  .step{ background:var(--navy-2); padding:1.5rem 1.2rem; }
+  .step .num{ font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--lime); line-height:1; margin-bottom:0.6rem;}
+  .step h4{ font-family:'IBM Plex Mono',monospace; font-size:0.85rem; color:var(--ink); margin-bottom:0.5rem; text-transform:uppercase; letter-spacing:0.03em;}
+  .step p{ color:var(--ink-dim); font-size:0.82rem; font-weight:300; line-height:1.45;}
+
+  #cta .slide-inner{ text-align:center; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #cta h2{ font-size:clamp(2rem,5vw,4.2rem); }
+  .cta-contact{ margin-top:1.4rem; font-family:'IBM Plex Mono',monospace; font-size:1rem; color:var(--lime);}
+  .cta-sub{ margin-top:0.5rem; color:var(--ink-faint); font-size:0.85rem; font-family:'IBM Plex Mono',monospace;}
+
+  #nav-controls{
+    position:fixed; bottom:0; left:0; right:0; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:1.4rem 2.2rem; font-family:'IBM Plex Mono', monospace;
+    pointer-events:none;
+  }
+  .nav-btn{
+    pointer-events:auto; background:transparent; border:1px solid var(--line); color:var(--ink);
+    width:42px; height:42px; border-radius:50%; cursor:pointer; font-size:1.1rem;
+    display:flex; align-items:center; justify-content:center; transition:all 0.2s;
+  }
+  .nav-btn:hover{ border-color:var(--lime); color:var(--lime); }
+  .nav-btn:disabled{ opacity:0.25; cursor:default; }
+  .nav-btn:disabled:hover{ border-color:var(--line); color:var(--ink); }
+  #slide-counter{ color:var(--ink-faint); font-size:0.85rem; letter-spacing:0.1em; pointer-events:auto; }
+  #slide-counter .current{ color:var(--lime); }
+  #dots{ position:fixed; top:1.6rem; left:50%; transform:translateX(-50%); display:flex; gap:0.4rem; z-index:10; }
+  .dot{ width:6px; height:6px; border-radius:50%; background:var(--line); cursor:pointer; transition:background 0.2s, transform 0.2s; }
+  .dot.active{ background:var(--lime); transform:scale(1.4); }
+
+  @media (prefers-reduced-motion: reduce){
+    .seal{ transition:none; }
+    #deck{ transition:none; }
+  }
+  @media(max-width:640px){
+    #nav-controls{ padding:1rem 1.2rem; }
+    .nav-btn{ width:36px; height:36px; }
+  }
+
+  /* ===== COMPACTACIÓN PARA MÓVILES / PANTALLAS BAJAS ===== */
+  @media (max-width:480px), (max-height:720px){
+    .slide{ padding:2.6vh 5vw 6vh; }
+    .eyebrow{ font-size:0.62rem; margin-bottom:0.6rem; }
+    h2{ font-size:clamp(1.5rem, 6.5vw, 2.4rem); margin-bottom:0.6rem; }
+    .lede{ font-size:0.82rem; line-height:1.4; }
+
+    .hero-mid .display{ font-size:clamp(2rem, 11vw, 3.4rem); }
+    .hero-sub{ font-size:0.85rem; margin-top:0.7rem; }
+    .hero-top, .hero-bottom{ font-size:0.62rem; }
+    .hero-bottom{ padding-top:0.8rem; }
+    .hero-author strong{ font-size:0.8rem; }
+
+    .verdict-row{ padding:0.5rem 0; font-size:0.78rem; gap:0.7rem; }
+    .grid2{ gap:1.2rem; }
+
+    .roles{ margin-top:0.9rem; }
+    .role-card{ padding:0.9rem 0.9rem; }
+    .role-card h3{ font-size:1.1rem; margin:0.35rem 0 0.4rem; }
+    .role-card p{ font-size:0.76rem; line-height:1.35; }
+
+    .levels{ margin-top:0.9rem; }
+    .level{ padding:0.6rem 0; gap:0.8rem; grid-template-columns:44px 1fr; }
+    .level .num{ font-size:1.5rem; }
+    .level h4{ font-size:0.74rem; margin-bottom:0.2rem; }
+    .level p{ font-size:0.76rem; line-height:1.35; }
+
+    .cert-wrap{ margin-top:0.8rem; gap:1.2rem; }
+    .cert-card{ padding:1rem; width:100%; }
+    .cert-row{ font-size:0.66rem; padding:0.32rem 0; }
+    .cert-hash{ font-size:0.54rem; margin-top:0.6rem; }
+    .seal{ width:84px; height:84px; }
+    .seal-text .big{ font-size:0.68rem; }
+    .seal-text .small{ font-size:0.42rem; }
+
+    .tiers{ margin-top:0.7rem; gap:0.5rem; }
+    .tier{ padding:0.55rem 0.5rem; min-width:100px; }
+    .tier .badge{ width:20px; height:20px; margin-bottom:0.3rem; }
+    .tier h5{ font-size:0.62rem; margin-bottom:0.2rem; }
+    .tier p{ font-size:0.58rem; line-height:1.25; }
+
+    .flat-list{ margin-top:0.9rem; }
+    .flat-item{ padding:0.6rem 0; gap:0.8rem; }
+    .flat-item p{ font-size:0.78rem; }
+
+    .split{ margin-top:0.9rem; }
+    .split > div{ padding:0.9rem; }
+    .split h4{ font-size:1.1rem; margin:0.3rem 0 0.4rem; }
+    .split p{ font-size:0.76rem; line-height:1.35; }
+
+    .fee-table{ margin-top:0.9rem; font-size:0.7rem; }
+    .fee-table td{ padding:0.45rem 0.3rem; }
+    .split-bar{ margin-top:0.9rem; }
+    .split-legend{ margin-top:0.5rem; font-size:0.6rem; gap:0.6rem; }
+
+    .steps{ margin-top:0.9rem; }
+    .step{ padding:0.8rem 0.8rem; }
+    .step .num{ font-size:1.3rem; margin-bottom:0.3rem; }
+    .step h4{ font-size:0.74rem; margin-bottom:0.3rem; }
+    .step p{ font-size:0.74rem; line-height:1.3; }
+
+    #cta h2{ font-size:clamp(1.7rem,7vw,2.6rem); }
+    .cta-contact{ font-size:0.85rem; margin-top:0.9rem; }
+    .cta-sub{ font-size:0.7rem; }
+
+    #dots{ top:0.8rem; }
+    #nav-controls{ padding:0.8rem 1rem; }
+  }
+
+  /* ===== ULTRA COMPACTO (pantallas muy chicas, ej. 320x568) ===== */
+  @media (max-width:340px), (max-height:600px){
+    .slide{ padding:1.8vh 4.5vw 5.5vh; }
+    .eyebrow{ margin-bottom:0.4rem; }
+    h2{ margin-bottom:0.4rem; }
+    .roles{ margin-top:0.6rem; }
+    .role-card{ padding:0.65rem 0.7rem; }
+    .role-card h3{ font-size:1rem; margin:0.25rem 0 0.3rem; }
+    .role-card p{ font-size:0.7rem; line-height:1.3; }
+    .cert-wrap{ margin-top:0.5rem; gap:0.7rem; }
+    .cert-card{ padding:0.75rem; }
+    .cert-row{ padding:0.24rem 0; }
+    .cert-hash{ margin-top:0.4rem; }
+    .seal{ width:64px; height:64px; }
+    .seal-text .big{ font-size:0.56rem; }
+    .seal-text .small{ font-size:0.36rem; margin-top:0.15rem; }
+    .cert-row{ font-size:0.62rem; }
+    .cert-hash{ font-size:0.5rem; margin-top:0.3rem; }
+    .lede{ margin-top:0.5rem !important; }
+    .split{ margin-top:0.7rem; }
+    .split > div{ padding:0.6rem; }
+    .split h4{ font-size:1rem; margin:0.2rem 0 0.3rem; }
+    .split p{ font-size:0.7rem; line-height:1.3; }
+    .cert-wrap{ margin-top:0.4rem; gap:0.6rem; }
+    .tiers{ margin-top:0.4rem; gap:0.35rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="hash-bg"></canvas>
+
+<div id="dots"></div>
+
+<div id="deck">
+
+  <section class="slide" id="hero">
+    <div class="slide-inner">
+      <div class="hero-top">
+        <span>ROSETTA LABS // EAB-64 PROTOCOL</span>
+        <span>SANTIAGO, CHILE — 2026</span>
+      </div>
+      <div class="hero-mid">
+        <div class="eyebrow">EAB-64 Trust Seal</div>
+        <h1 class="display">Del Sandbox<br>al Sello de<br>Confianza<span class="accent">.</span></h1>
+        <p class="hero-sub">El sandbox es el laboratorio. El sello es el activo que el mercado reconoce y exige — el mismo patrón que ya sigue la industria privada internacional.</p>
+      </div>
+      <div class="hero-bottom">
+        <span id="hero-position">01 / 14</span>
+        <div class="hero-author">
+          <strong>Marco Bulgarini Torres</strong>
+          Fundador, Rosetta Labs — Creador del Protocolo EAB-64
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="problema">
+    <div class="slide-inner">
+      <div class="eyebrow">01 — El Problema</div>
+      <div class="grid2">
+        <div>
+          <h2>La ética<br>de papel<span class="accent">.</span></h2>
+          <p class="lede">Un principio ético sin mecanismo de verificación técnica no sobrevive el primer trimestre de producción. La ciberseguridad y la gobernanza de datos ya nos enseñaron esta lección.</p>
+        </div>
+        <div>
+          <div class="verdict-row"><span class="mark yes">✓</span> Lo que se mide y verifica criptográficamente, se cumple.</div>
+          <div class="verdict-row"><span class="mark no">✕</span> Lo que se deja a la buena fe corporativa, se ignora en producción.</div>
+          <div class="verdict-row"><span class="mark no">✕</span> "Usamos un modelo local" — sin forma de verificarlo en tiempo real.</div>
+          <div class="verdict-row"><span class="mark no">✕</span> "Cumplimos la Ley 21.719" — una declaración, no una prueba.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="sello-concepto">
+    <div class="slide-inner">
+      <div class="eyebrow">02 — El Giro Estratégico</div>
+      <h2>El sandbox es<br>el medio. El sello,<br>el activo<span class="accent">.</span></h2>
+      <div class="split">
+        <div>
+          <div class="tag">El laboratorio</div>
+          <h4>Sandbox</h4>
+          <p>El entorno aislado donde se ejecutan cientos de pruebas técnicas automatizadas sobre el modelo: fuga de datos, sesgos, alucinación.</p>
+        </div>
+        <div>
+          <div class="tag">El resultado</div>
+          <h4>Sello</h4>
+          <p>El certificado que un banco, un retailer o el Estado reconocen y exigen — el activo que efectivamente se comercializa, no el proceso.</p>
+        </div>
+      </div>
+      <p class="lede" style="margin-top:0.9rem;">Nemko lanzó su "AI Trust Mark" en 2025; en marzo de 2026 certificó a Samsung en Corea junto a la Korean Standards Association — el mismo patrón que ISO 9001 e ISO 27001 siguieron antes: de exigencia técnica a sello comercial exigido en licitaciones.</p>
+      <p class="lede accent" style="margin-top:0.5rem; font-weight:500;">Mientras otros certifican gobernanza documental, EAB-64 certifica comportamiento verificado en tiempo de ejecución.</p>
+    </div>
+  </section>
+
+  <section class="slide" id="propuesta">
+    <div class="slide-inner">
+      <div class="eyebrow">03 — La Propuesta</div>
+      <h2>Un consorcio,<br>tres roles<span class="accent">.</span></h2>
+      <p class="lede">Ningún actor certifica su propio trabajo. Esa separación es lo que convierte al sello en algo creíble frente a un banco, un inversionista o un regulador.</p>
+      <div class="roles">
+        <div class="role-card">
+          <div class="tag">Define</div>
+          <h3>Academia + Comité Ético</h3>
+          <p>Determinan qué se audita y qué se penaliza. El criterio filosófico y normativo queda en manos de quienes forman a los profesionales del país.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Opera</div>
+          <h3>Rosetta Labs</h3>
+          <p>Codifica esos criterios como Ethics-as-Code y opera la infraestructura EAB-64. Aporta evidencia técnica — no otorga el sello por sí sola.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Certifica</div>
+          <h3>Tribunal Independiente</h3>
+          <p>Revisa excepciones y emite o revoca la certificación final, apoyado en la evidencia que produce la plataforma, no en declaraciones.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="arquitectura">
+    <div class="slide-inner">
+      <div class="eyebrow">04 — Arquitectura de Verificación</div>
+      <h2>Tres niveles,<br>una sola evidencia<span class="accent">.</span></h2>
+      <div class="levels">
+        <div class="level active">
+          <div class="num">01</div>
+          <div>
+            <h4>Declaraciones — Compliance Básico</h4>
+            <p>Modelo declarado vs. modelo real, soberanía de datos por análisis perimetral, y DLP semántico que audita en caliente la fuga de PII hacia los LLMs.</p>
+          </div>
+        </div>
+        <div class="level">
+          <div class="num">02</div>
+          <div>
+            <h4>Comportamiento — Verificación Avanzada</h4>
+            <p>Detección algorítmica de sesgos en decisiones sensibles, y certificación de machine unlearning para el ejercicio efectivo de derechos ARCO.</p>
+          </div>
+        </div>
+        <div class="level">
+          <div class="num">03</div>
+          <div>
+            <h4>Sello Vivo — Certificación Continua</h4>
+            <p>Monitoreo 24/7 de la aplicación certificada. Ante una desviación ética, el sello se revoca automáticamente y se notifica al Comité.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="evidencia">
+    <div class="slide-inner">
+      <div class="eyebrow">05 — Evidencia, No Declaración</div>
+      <h2 style="text-align:center;">Sello Chileno de<br>IA Confiable<span class="accent">.</span></h2>
+      <p class="lede" style="text-align:center; max-width:52ch; margin:0 auto;">Un mismo estándar que escala con la madurez del sistema evaluado — no un certificado de una sola vez.</p>
+      <div class="cert-wrap">
+        <div class="cert-card">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:0.68rem;color:var(--ink-faint);letter-spacing:0.1em;margin-bottom:0.7rem;">CERTIFICADO ÉTICO-TÉCNICO — EJEMPLO</div>
+          <div class="cert-row"><span class="k">Aplicación</span><span class="v">Scoring Crediticio v2.1</span></div>
+          <div class="cert-row"><span class="k">Modelo detectado</span><span class="v yes">Llama 3 70B — 99% confianza</span></div>
+          <div class="cert-row"><span class="k">Fugas de PII (10.000 tx)</span><span class="v yes">0 detectadas</span></div>
+          <div class="cert-hash">MERKLE ROOT: a3f8c2d9e1b4f7a2c6d3e8f1b9a4c7d2...</div>
+        </div>
+        <div class="seal" id="seal">
+          <div class="seal-text"><span class="big">EAB-64</span><span class="small">Verificado</span></div>
+        </div>
+      </div>
+      <div class="tiers">
+        <div class="tier tier-cobre">
+          <div class="badge"></div>
+          <h5>Cobre</h5>
+          <p>Nivel 1 superado: declaraciones verificadas — modelo real, soberanía de datos, DLP básico.</p>
+        </div>
+        <div class="tier tier-plata">
+          <div class="badge"></div>
+          <h5>Plata</h5>
+          <p>Nivel 2 superado: comportamiento auditado — sesgos y machine unlearning.</p>
+        </div>
+        <div class="tier tier-oro">
+          <div class="badge"></div>
+          <h5>Oro</h5>
+          <p>Nivel 3 activo: Sello Vivo — monitoreo continuo 24/7.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="transparencia">
+    <div class="slide-inner">
+      <div class="eyebrow">06 — Refuerzo de Credibilidad</div>
+      <h2>Transparencia<br>radical<span class="accent">.</span></h2>
+      <p class="lede">La confianza se demuestra, no se declara — el mismo estándar que le pedimos a las empresas se lo aplicamos al propio sandbox.</p>
+      <div class="flat-list">
+        <div class="flat-item"><span class="idx">/01</span><p><strong>Criterios abiertos.</strong> Los criterios éticos se publican como Ethics-as-Code, auditables por cualquier tercero.</p></div>
+        <div class="flat-item"><span class="idx">/02</span><p><strong>Dashboard público.</strong> Historial de auditorías realizadas, visible sin necesidad de solicitud.</p></div>
+        <div class="flat-item"><span class="idx">/03</span><p><strong>Auto-auditoría.</strong> El propio sandbox se somete a EAB-64 — el certificador también deja evidencia de su trabajo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="gobernanza">
+    <div class="slide-inner">
+      <div class="eyebrow">07 — Gobernanza</div>
+      <h2>Quién opera<br>y quién certifica<span class="accent">.</span></h2>
+      <div class="split">
+        <div>
+          <div class="tag">No confundir</div>
+          <h4>Rosetta Labs</h4>
+          <p>Aporta la infraestructura técnica y la evidencia. No es juez de su propio trabajo: no otorga el sello por sí sola, ni participa en la decisión final de certificación.</p>
+        </div>
+        <div>
+          <div class="tag">Quien decide</div>
+          <h4>El Comité</h4>
+          <p>Compuesto por academia y expertos en ética, revisa la evidencia técnica y toma la decisión de certificar o revocar. Este deslinde es lo que hace el sello creíble.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="sostenibilidad">
+    <div class="slide-inner">
+      <div class="eyebrow">08 — Modelo de Sostenibilidad</div>
+      <h2>Autosustentable,<br>no dependiente<span class="accent">.</span></h2>
+      <p class="lede">Planteado como recuperación de costos de infraestructura y operación del comité — no como venta de un sello.</p>
+      <table class="fee-table">
+        <tr><td>Auditoría inicial</td><td>USD 5.000 – 15.000</td></tr>
+        <tr><td>Sello Vivo — monitoreo continuo</td><td>USD 2.000 – 8.000 / año</td></tr>
+        <tr><td>Membresía fundadora (universidades, etapa temprana)</td><td>Preferencial</td></tr>
+      </table>
+      <div class="split-bar"><span class="sb-1"></span><span class="sb-2"></span><span class="sb-3"></span></div>
+      <div class="split-legend">
+        <span>■ 60% Infraestructura técnica (Rosetta Labs)</span>
+        <span>■ 30% Honorarios del comité de ética</span>
+        <span>■ 10% Fondo de investigación y divulgación</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="producto">
+    <div class="slide-inner">
+      <div class="eyebrow">09 — El Modelo de Negocio</div>
+      <h2>No consultoría.<br>Plataforma<span class="accent">.</span></h2>
+      <p class="lede">AI-Proving-Ground Chile: la startup sube su modelo, la plataforma lo somete a cientos de pruebas automatizadas — sin depender de horas de consultoría.</p>
+      <div class="roles">
+        <div class="role-card">
+          <div class="tag">Tier 1 · Básico</div>
+          <h3>Entorno Aislado</h3>
+          <p>Acceso al sandbox para pruebas de fuga de datos y soberanía — el punto de entrada del ecosistema.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Tier 2 · Pro</div>
+          <h3>Estrés Avanzado</h3>
+          <p>Tests de estrés de alucinación y análisis algorítmico de sesgos en decisiones sensibles.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Tier 3 · Enterprise</div>
+          <h3>Evidencia para Export</h3>
+          <p>Insumo técnico para el proceso de certificación ISO/IEC 42001 y conformidad con el EU AI Act — la acreditación final la emite un organismo acreditado, no Rosetta.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="emision-sello">
+    <div class="slide-inner">
+      <div class="eyebrow">10 — La Emisión del Sello</div>
+      <h2>Un sello verificable,<br>no un token especulativo<span class="accent">.</span></h2>
+      <p class="lede">Si el modelo supera los umbrales técnicos, se emite una credencial digital verificable — firmada, inmutable y consultable por QR.</p>
+      <div style="margin-top:1.4rem;">
+        <div class="verdict-row"><span class="mark yes">✓</span> Credencial Digital Verificable (estándar W3C) — firma Ed25519 + Merkle Root, verificable de forma independiente.</div>
+        <div class="verdict-row"><span class="mark yes">✓</span> QR público muestra estado de verificación y hash — sin exponer el umbral exacto de cada prueba superada.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="alianzas">
+    <div class="slide-inner">
+      <div class="eyebrow">11 — Alianzas Estratégicas</div>
+      <h2>Tres alianzas,<br>un solo sello<span class="accent">.</span></h2>
+      <div class="roles">
+        <div class="role-card">
+          <div class="tag">Técnica</div>
+          <h3>Infraestructura Soberana</h3>
+          <p>AWS anunció su primera región en Chile, operativa a fines de 2026 — ventana natural para correr el sandbox sobre infraestructura local desde el día uno.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Gremial</div>
+          <h3>ACTI</h3>
+          <p>Proponer al gremio tecnológico más antiguo de Chile (40 años) que adopte el sello como estándar de calidad para licitar con el Estado.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Académica</div>
+          <h3>Validación Científica</h3>
+          <p>Validar las métricas propias con un laboratorio de universidades afiliadas en Chile, antes de anunciarlas públicamente.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="hoja-de-ruta">
+    <div class="slide-inner">
+      <div class="eyebrow">12 — Hoja de Ruta</div>
+      <h2>Próximos<br>pasos<span class="accent">.</span></h2>
+      <div class="steps">
+        <div class="step"><div class="num">01</div><h4>Alineación</h4><p>Reunión para definir si el grupo pivota hacia la auditoría técnica criptográfica.</p></div>
+        <div class="step"><div class="num">02</div><h4>Alianzas académicas</h4><p>Mesas de trabajo formales con INACAP y universidades como validadores.</p></div>
+        <div class="step"><div class="num">03</div><h4>Piloto cero</h4><p>Someter una o dos aplicaciones reales al sandbox en las próximas semanas.</p></div>
+        <div class="step"><div class="num">04</div><h4>Publicación</h4><p>Paper conjunto documentando el caso de éxito ante el ecosistema.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="cta">
+    <div class="slide-inner">
+      <div class="eyebrow">13 — Conversemos</div>
+      <h2>Un sello que<br>se puede<br>verificar<span class="accent">.</span></h2>
+      <div class="cta-contact">eab@globalflow.tech</div>
+      <div class="cta-sub">Marco Bulgarini Torres — Rosetta Labs · Disponibilidad semana del 22 al 26 de julio</div>
+    </div>
+  </section>
+
+</div>
+
+<div id="nav-controls">
+  <button class="nav-btn" id="prev-btn" aria-label="Anterior">←</button>
+  <span id="slide-counter"><span class="current">01</span> / <span id="total-slides">--</span></span>
+  <button class="nav-btn" id="next-btn" aria-label="Siguiente">→</button>
+</div>
+
+<script>
+  const deck = document.getElementById('deck');
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const counter = document.getElementById('slide-counter');
+  const dotsWrap = document.getElementById('dots');
+  document.getElementById('total-slides').textContent = String(total).padStart(2, '0');
+  const heroPos = document.getElementById('hero-position');
+  if(heroPos) heroPos.textContent = `01 / ${String(total).padStart(2,'0')}`;
+
+  slides.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.addEventListener('click', () => goTo(i));
+    dotsWrap.appendChild(dot);
+  });
+  const dots = document.querySelectorAll('.dot');
+
+  function setVH(){
+    document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px');
+  }
+  window.addEventListener('resize', setVH);
+  setVH();
+
+  function goTo(index){
+    current = Math.max(0, Math.min(total - 1, index));
+    deck.style.transform = `translateX(-${current * 100}vw)`;
+    counter.querySelector('.current').textContent = String(current + 1).padStart(2, '0');
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+
+    if(slides[current].id === 'evidencia'){
+      setTimeout(() => document.getElementById('seal').classList.add('stamped'), 300);
+    }
+  }
+
+  prevBtn.addEventListener('click', () => goTo(current - 1));
+  nextBtn.addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') goTo(current + 1);
+    if(e.key === 'ArrowLeft' || e.key === 'PageUp') goTo(current - 1);
+    if(e.key === 'Home') goTo(0);
+    if(e.key === 'End') goTo(total - 1);
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    if(Math.abs(dx) > 50){ dx < 0 ? goTo(current + 1) : goTo(current - 1); }
+  }, {passive:true});
+
+  goTo(0);
+
+  const canvas = document.getElementById('hash-bg');
+  const ctx = canvas.getContext('2d');
+  let w, h, cols, drops;
+  const chars = '0123456789abcdef';
+
+  function resizeCanvas(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    cols = Math.floor(w / 18);
+    drops = new Array(cols).fill(0).map(() => Math.random() * -50);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function draw(){
+    ctx.fillStyle = 'rgba(10,14,26,0.07)';
+    ctx.fillRect(0,0,w,h);
+    ctx.font = '13px "IBM Plex Mono", monospace';
+    for(let i=0;i<cols;i++){
+      const text = chars[Math.floor(Math.random()*chars.length)];
+      const y = drops[i]*18;
+      ctx.fillStyle = Math.random() > 0.985 ? 'rgba(200,255,61,0.7)' : 'rgba(139,148,171,0.35)';
+      ctx.fillText(text, i*18, y);
+      if(y > h && Math.random() > 0.98) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!prefersReduced){
+    setInterval(draw, 60);
+  } else {
+    ctx.fillStyle = '#0a0e1a';
+    ctx.fillRect(0,0,w,h);
+  }
+</script>
+
+</body>
+</html>
