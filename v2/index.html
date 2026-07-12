@@ -142,6 +142,23 @@
   .flat-item p{ color:var(--ink-dim); font-weight:300; font-size:0.92rem; max-width:58ch;}
   .flat-item strong{ color:var(--ink); font-weight:500;}
 
+  /* ===== QUÉ NO SOMOS (nuevo) ===== */
+  .compare-list{ margin-top:1.6rem; }
+  .compare-item{ display:grid; grid-template-columns:36px 1fr; gap:1.2rem; padding:1.1rem 0; border-top:1px solid var(--line); align-items:start; }
+  .compare-item:last-child{ border-bottom:1px solid var(--line); }
+  .compare-item .no-mark{ font-family:'Bebas Neue',sans-serif; font-size:1.5rem; color:var(--red); line-height:1; padding-top:0.1rem; }
+  .compare-item h4{ font-family:'IBM Plex Mono',monospace; font-size:0.82rem; text-transform:uppercase; color:var(--ink); margin-bottom:0.4rem; letter-spacing:0.03em; }
+  .compare-item p{ color:var(--ink-dim); font-size:0.87rem; font-weight:300; line-height:1.5; max-width:60ch; }
+  .compare-item p strong{ color:var(--lime); font-weight:500; }
+
+  /* ===== PROCESO CTA (nuevo) ===== */
+  .process{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.5px; background:var(--line); margin:1.8rem 0; width:100%; max-width:640px; }
+  @media(max-width:900px){ .process{ grid-template-columns:1fr; } }
+  .process-step{ background:var(--navy-2); padding:1.3rem 1.2rem; text-align:left; }
+  .process-step .num{ font-family:'Bebas Neue',sans-serif; font-size:1.7rem; color:var(--lime); line-height:1; margin-bottom:0.5rem; }
+  .process-step h4{ font-family:'IBM Plex Mono',monospace; font-size:0.8rem; color:var(--ink); margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.03em;}
+  .process-step p{ color:var(--ink-dim); font-size:0.78rem; font-weight:300; line-height:1.4;}
+
   /* ===== SEAL (reservado para el cierre) ===== */
   #cta .slide-inner{ text-align:center; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; }
   #cta h2{ font-size:clamp(2rem,5vw,4.2rem); }
@@ -153,6 +170,25 @@
   .seal-text .small{ font-family:'IBM Plex Mono',monospace; font-size:0.52rem; letter-spacing:0.16em; color:var(--brass); opacity:0.85; text-transform:uppercase; margin-top:0.25rem; display:block; }
   .cta-contact{ margin-top:0.4rem; font-family:'IBM Plex Mono',monospace; font-size:1rem; color:var(--lime);}
   .cta-sub{ margin-top:0.5rem; color:var(--ink-faint); font-size:0.85rem; font-family:'IBM Plex Mono',monospace;}
+
+  /* ===== ENTRADA POR SLIDE (nuevo) ===== */
+  .slide-inner > *{ opacity:0; transform:translateY(14px); transition:opacity 0.5s ease, transform 0.5s cubic-bezier(.2,.7,.3,1); }
+  .slide.is-active .slide-inner > *{ opacity:1; transform:translateY(0); }
+  .slide.is-active .slide-inner > *:nth-child(1){ transition-delay:0.05s; }
+  .slide.is-active .slide-inner > *:nth-child(2){ transition-delay:0.13s; }
+  .slide.is-active .slide-inner > *:nth-child(3){ transition-delay:0.21s; }
+  .slide.is-active .slide-inner > *:nth-child(4){ transition-delay:0.29s; }
+  .slide.is-active .slide-inner > *:nth-child(5){ transition-delay:0.37s; }
+  #hero .slide-inner > *{ transform:none; }
+  @media (prefers-reduced-motion: reduce){
+    .slide-inner > *{ opacity:1 !important; transform:none !important; transition:none !important; }
+  }
+
+  /* ===== PULSO DE TINTA EN EL SELLO (nuevo) ===== */
+  .ink-pulse{ position:absolute; width:150px; height:150px; border-radius:50%; border:2px solid var(--brass); opacity:0; pointer-events:none; }
+  .ink-pulse.pulse{ animation:inkPulse 0.9s ease-out; }
+  @keyframes inkPulse{ 0%{ opacity:0.6; transform:scale(1); } 100%{ opacity:0; transform:scale(1.7); } }
+  @media (prefers-reduced-motion: reduce){ .ink-pulse.pulse{ animation:none; } }
 
   #nav-controls{
     position:fixed; bottom:0; left:0; right:0; z-index:10;
@@ -228,6 +264,19 @@
     .flat-item{ padding:0.6rem 0; gap:0.8rem; grid-template-columns:80px 1fr; }
     .flat-item p{ font-size:0.78rem; }
 
+    .compare-list{ margin-top:0.9rem; }
+    .compare-item{ padding:0.7rem 0; gap:0.8rem; grid-template-columns:26px 1fr; }
+    .compare-item .no-mark{ font-size:1.2rem; }
+    .compare-item h4{ font-size:0.7rem; }
+    .compare-item p{ font-size:0.76rem; }
+
+    .process{ margin:1rem 0; gap:1px; }
+    .process-step{ padding:0.8rem 0.8rem; }
+    .process-step .num{ font-size:1.3rem; margin-bottom:0.3rem; }
+    .process-step h4{ font-size:0.7rem; }
+    .process-step p{ font-size:0.7rem; }
+
+
     .seal{ width:90px; height:90px; margin-bottom:1rem; }
     .seal-text .big{ font-size:0.7rem; }
     .seal-text .small{ font-size:0.42rem; }
@@ -261,7 +310,7 @@
         <p class="hero-sub">Evidencia criptográfica con validez legal bajo Ley 19.799 — no una autodeclaración de ética de IA.</p>
       </div>
       <div class="hero-bottom">
-        <span id="hero-position">01 / 08</span>
+        <span id="hero-position">01 / 09</span>
         <div class="hero-author">
           <strong>Marco Bulgarini Torres</strong>
           Fundador, Rosetta Labs — Creador del Protocolo EAB-64
@@ -403,6 +452,29 @@
     </div>
   </section>
 
+  <!-- 05.5 — QUÉ NO SOMOS -->
+  <section class="slide" id="no-somos">
+    <div class="slide-inner">
+      <div class="eyebrow">Qué no somos</div>
+      <h2>Antes de<br>compararnos<span class="accent">.</span></h2>
+      <p class="lede">La primera pregunta de cualquier CISO informado es "¿y por qué no ISO 42001?". Aclarémoslo antes de que la hagas.</p>
+      <div class="compare-list">
+        <div class="compare-item">
+          <span class="no-mark">✕</span>
+          <div><h4>No somos ISO 42001</h4><p>ISO 42001 certifica procesos de gestión de IA — políticas, roles, controles documentados. Nosotros certificamos <strong>evidencia técnica</strong> de cada decisión de un sistema de IA en producción. Son complementarios: ISO 42001 define el marco, el Trust Seal entrega la prueba.</p></div>
+        </div>
+        <div class="compare-item">
+          <span class="no-mark">✕</span>
+          <div><h4>No somos una consultora de ética</h4><p>Una consultora entrega un diagnóstico puntual que empieza a envejecer el día que se firma. Nosotros operamos <strong>infraestructura de verificación continua</strong>, no un informe de una sola vez.</p></div>
+        </div>
+        <div class="compare-item">
+          <span class="no-mark">✕</span>
+          <div><h4>No somos una autodeclaración con logo</h4><p>Un documento de "políticas de IA responsable" no sobrevive la primera fiscalización. <strong>Un Merkle Root firmado en HSM, sí.</strong></p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 06 — RESPALDO -->
   <section class="slide" id="respaldo">
     <div class="slide-inner">
@@ -429,14 +501,20 @@
     </div>
   </section>
 
-  <!-- 07 — CTA / CIERRE -->
+  <!-- 08 — CTA / CIERRE -->
   <section class="slide" id="cta">
     <div class="slide-inner">
-      <div class="eyebrow">07 — Conversemos</div>
+      <div class="eyebrow">Conversemos</div>
       <div class="seal" id="seal">
+        <div class="ink-pulse" id="ink-pulse"></div>
         <div class="seal-text"><span class="big">EAB-64</span><span class="small">Verificado</span></div>
       </div>
       <h2>Un sello que<br>se puede<br>verificar<span class="accent">.</span></h2>
+      <div class="process">
+        <div class="process-step"><div class="num">01</div><h4>Diagnóstico</h4><p>Evaluamos la madurez actual de gobernanza de IA de tu organización.</p></div>
+        <div class="process-step"><div class="num">02</div><h4>Sandbox</h4><p>Sometemos una aplicación real a verificación en entorno controlado.</p></div>
+        <div class="process-step"><div class="num">03</div><h4>Sello</h4><p>El Comité certifica y emite el Merkle Root firmado en HSM.</p></div>
+      </div>
       <div class="cta-contact">eab@globalflow.tech</div>
       <div class="cta-sub">Marco Bulgarini Torres — Rosetta Labs · Disponibilidad semana del 22 al 26 de julio</div>
     </div>
@@ -485,9 +563,16 @@
     prevBtn.disabled = current === 0;
     nextBtn.disabled = current === total - 1;
     dots.forEach((d, i) => d.classList.toggle('active', i === current));
+    slides.forEach((s, i) => s.classList.toggle('is-active', i === current));
 
     if(slides[current].id === 'cta'){
-      setTimeout(() => document.getElementById('seal').classList.add('stamped'), 300);
+      setTimeout(() => {
+        document.getElementById('seal').classList.add('stamped');
+        const pulse = document.getElementById('ink-pulse');
+        pulse.classList.remove('pulse');
+        void pulse.offsetWidth;
+        pulse.classList.add('pulse');
+      }, 300);
     }
   }
 
