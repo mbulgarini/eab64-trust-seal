@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EAB-64 Trust Seal — Prueba, No Promesa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy: #0a0e1a;
+    --navy-2: #0f1526;
+    --panel: #121a2e;
+    --line: #232d45;
+    --lime: #c8ff3d;
+    --brass: #c9a86a;
+    --ink: #e8ecf5;
+    --ink-dim: #8b94ab;
+    --ink-faint: #545e78;
+    --red: #ff5470;
+    --vh: 1vh;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{
+    background:var(--navy);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    height:100%;
+    overflow:hidden;
+  }
+  #hash-bg{ position:fixed; inset:0; z-index:0; opacity:0.14; pointer-events:none; }
+  .display{ font-family:'Bebas Neue', sans-serif; letter-spacing:0.02em; line-height:0.92; text-transform:uppercase; }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  #deck{
+    display:flex;
+    height:calc(var(--vh, 1vh) * 100);
+    width:100vw;
+    transition:transform 0.65s cubic-bezier(.65,0,.35,1);
+    position:relative; z-index:1;
+  }
+  .slide{
+    flex:0 0 100vw;
+    height:calc(var(--vh, 1vh) * 100);
+    display:flex; flex-direction:column; justify-content:center;
+    padding:4.2vh 6vw;
+    position:relative;
+    border-right:1px solid var(--line);
+  }
+  .slide-inner{ max-height:100%; overflow-y:auto; }
+  .slide-inner::-webkit-scrollbar{ display:none; }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:0.72rem; letter-spacing:0.25em;
+    text-transform:uppercase; color:var(--lime); margin-bottom:1rem; display:flex; align-items:center; gap:0.8rem;
+  }
+  .eyebrow::before{ content:''; width:24px; height:1px; background:var(--lime); }
+  h2{ font-size:clamp(1.8rem, 4vw, 3.6rem); color:var(--ink); margin-bottom:1rem; }
+  .lede{ font-size:clamp(0.95rem, 1.2vw, 1.15rem); color:var(--ink-dim); max-width:46ch; font-weight:300; line-height:1.5; }
+  .accent{ color:var(--lime); }
+  .brass{ color:var(--brass); }
+
+  /* ===== HERO ===== */
+  #hero .slide-inner{ height:100%; display:flex; flex-direction:column; justify-content:space-between; }
+  .hero-top{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono', monospace; font-size:0.75rem; color:var(--ink-faint); letter-spacing:0.1em;}
+  .hero-mid{ margin:auto 0; position:relative; }
+  .hero-mid .display{ font-size:clamp(2.6rem, 8vw, 6.6rem); }
+  .hero-sub{ margin-top:1.2rem; font-size:clamp(0.95rem,1.5vw,1.3rem); color:var(--ink-dim); max-width:42ch; font-weight:300;}
+  .hero-bottom{ display:flex; justify-content:space-between; align-items:flex-end; font-family:'IBM Plex Mono', monospace; font-size:0.8rem; color:var(--ink-faint); padding-top:1.5rem;}
+  .hero-author{ text-align:right; }
+  .hero-author strong{ display:block; color:var(--ink); font-size:0.95rem; font-weight:500;}
+  .hero-ghost-seal{
+    position:absolute; right:-2vw; top:50%; transform:translateY(-60%);
+    width:220px; height:220px; border-radius:50%; border:1.5px dashed var(--brass);
+    opacity:0.28; pointer-events:none;
+  }
+  .hero-ghost-seal::before{ content:''; position:absolute; inset:14px; border-radius:50%; border:1px dashed var(--brass); opacity:0.5; }
+  @media(max-width:900px){ .hero-ghost-seal{ display:none; } }
+
+  .grid2{ display:grid; grid-template-columns:1fr 1.1fr; gap:4vw; align-items:start; }
+  @media(max-width:900px){ .grid2{ grid-template-columns:1fr; } }
+
+  /* ===== INSIGHT QUOTE (nuevo) ===== */
+  .insight-box{
+    margin-top:1.6rem; padding:1.4rem 1.6rem; border-left:2px solid var(--lime);
+    background:var(--panel);
+  }
+  .insight-box .qmark{ font-family:'Bebas Neue',sans-serif; font-size:2.4rem; color:var(--lime); line-height:0.6; display:block; margin-bottom:0.3rem; }
+  .insight-box p{ font-size:1rem; font-weight:300; color:var(--ink); line-height:1.55; font-style:italic; }
+  .insight-box .role{ margin-top:0.8rem; font-family:'IBM Plex Mono',monospace; font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-faint); }
+
+  .verdict-row{ display:flex; align-items:center; gap:1rem; padding:0.7rem 0; border-top:1px solid var(--line); font-family:'IBM Plex Mono', monospace; font-size:0.85rem; }
+  .verdict-row:last-child{ border-bottom:1px solid var(--line); }
+  .mark{ font-size:1.1rem; width:1.5rem; }
+  .mark.yes{ color:var(--lime); }
+  .mark.no{ color:var(--red); }
+
+  /* ===== REGULATORY TIMELINE (nuevo) ===== */
+  .reg-timeline{ margin-top:1.8rem; display:flex; flex-direction:column; }
+  .reg-item{ display:grid; grid-template-columns:110px 1fr; gap:1.4rem; padding:1.1rem 0; border-top:1px solid var(--line); align-items:start; }
+  .reg-item:last-child{ border-bottom:1px solid var(--line); }
+  .reg-item .when{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--lime); letter-spacing:0.04em; padding-top:0.15rem; }
+  .reg-item .law{ font-family:'IBM Plex Mono',monospace; font-size:0.9rem; color:var(--ink); text-transform:uppercase; letter-spacing:0.03em; margin-bottom:0.3rem; }
+  .reg-item p{ color:var(--ink-dim); font-size:0.87rem; font-weight:300; max-width:60ch; line-height:1.5; }
+  .reg-note{ margin-top:1.2rem; font-size:0.78rem; color:var(--ink-faint); font-weight:300; max-width:60ch; line-height:1.5; font-style:italic; }
+
+  /* ===== ROLES / TRINOMIO (compartido) ===== */
+  .roles{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.5px; background:var(--line); margin-top:1.6rem; }
+  @media(max-width:900px){ .roles{ grid-template-columns:1fr; } }
+  .role-card{ background:var(--navy-2); padding:1.5rem 1.4rem; }
+  .role-card .tag{ font-family:'IBM Plex Mono',monospace; font-size:0.68rem; color:var(--lime); letter-spacing:0.15em; text-transform:uppercase; }
+  .role-card h3{ font-family:'Bebas Neue',sans-serif; font-size:1.4rem; margin:0.5rem 0 0.6rem; text-transform:uppercase; }
+  .role-card p{ color:var(--ink-dim); font-size:0.85rem; line-height:1.45; font-weight:300; }
+
+  /* ===== CERT MINI EXAMPLE (sin sello circular, se reserva para el cierre) ===== */
+  .cert-mini{ margin-top:1.8rem; background:var(--panel); border:1px solid var(--line); max-width:460px; padding:1.4rem 1.6rem; position:relative; overflow:hidden; }
+  .cert-mini::before{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(115deg, rgba(200,255,61,0.03) 0 2px, transparent 2px 14px); }
+  .cert-row{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:0.76rem; padding:0.4rem 0; border-bottom:1px dashed var(--line); }
+  .cert-row .k{ color:var(--ink-faint); }
+  .cert-row .v{ color:var(--ink); }
+  .cert-row .v.yes{ color:var(--lime); }
+  .cert-hash{ font-family:'IBM Plex Mono',monospace; font-size:0.62rem; color:var(--ink-faint); word-break:break-all; margin-top:0.7rem; line-height:1.5; }
+
+  /* ===== TIERS ===== */
+  .tiers{ margin-top:1.6rem; display:flex; gap:0.9rem; flex-wrap:wrap; }
+  .tier{ flex:1; min-width:170px; max-width:240px; padding:1.1rem 1rem; border:1px solid var(--line); background:var(--navy-2); }
+  .tier .badge{ width:30px; height:30px; border-radius:50%; margin-bottom:0.6rem; border:2px solid var(--line); }
+  .tier-cobre .badge{ border-color:#c98a4b; }
+  .tier-plata .badge{ border-color:#c7cdd9; }
+  .tier-oro .badge{ border-color:var(--lime); }
+  .tier h5{ font-family:'IBM Plex Mono',monospace; font-size:0.76rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.45rem; }
+  .tier-cobre h5{ color:#c98a4b; }
+  .tier-plata h5{ color:#d7dce6; }
+  .tier-oro h5{ color:var(--lime); }
+  .tier p{ font-size:0.78rem; color:var(--ink-dim); font-weight:300; line-height:1.4; }
+
+  /* ===== RESPALDO (flat list) ===== */
+  .flat-list{ margin-top:1.6rem; }
+  .flat-item{ display:grid; grid-template-columns:auto 1fr; gap:1.2rem; padding:1rem 0; border-top:1px solid var(--line); }
+  .flat-item:last-child{border-bottom:1px solid var(--line);}
+  .flat-item .idx{ font-family:'IBM Plex Mono',monospace; color:var(--lime); font-size:0.75rem; padding-top:0.2rem; text-transform:uppercase; letter-spacing:0.06em; white-space:nowrap; }
+  .flat-item p{ color:var(--ink-dim); font-weight:300; font-size:0.92rem; max-width:58ch;}
+  .flat-item strong{ color:var(--ink); font-weight:500;}
+
+  /* ===== SEAL (reservado para el cierre) ===== */
+  #cta .slide-inner{ text-align:center; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #cta h2{ font-size:clamp(2rem,5vw,4.2rem); }
+  .seal{ width:150px; height:150px; border-radius:50%; border:2px solid var(--brass); display:flex; align-items:center; justify-content:center; position:relative; flex-shrink:0; opacity:0; transform:scale(2.2) rotate(-18deg); transition:opacity 0.5s ease, transform 0.55s cubic-bezier(.2,.9,.25,1.2); margin-bottom:1.6rem; }
+  .seal.stamped{ opacity:1; transform:scale(1) rotate(-8deg); }
+  .seal::before{ content:''; position:absolute; inset:8px; border-radius:50%; border:1px dashed var(--brass); opacity:0.5; }
+  .seal-text{ text-align:center; font-family:'Bebas Neue',sans-serif; color:var(--brass); letter-spacing:0.05em; }
+  .seal-text .big{ font-size:0.95rem; display:block; }
+  .seal-text .small{ font-family:'IBM Plex Mono',monospace; font-size:0.52rem; letter-spacing:0.16em; color:var(--brass); opacity:0.85; text-transform:uppercase; margin-top:0.25rem; display:block; }
+  .cta-contact{ margin-top:0.4rem; font-family:'IBM Plex Mono',monospace; font-size:1rem; color:var(--lime);}
+  .cta-sub{ margin-top:0.5rem; color:var(--ink-faint); font-size:0.85rem; font-family:'IBM Plex Mono',monospace;}
+
+  #nav-controls{
+    position:fixed; bottom:0; left:0; right:0; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:1.4rem 2.2rem; font-family:'IBM Plex Mono', monospace;
+    pointer-events:none;
+  }
+  .nav-btn{
+    pointer-events:auto; background:transparent; border:1px solid var(--line); color:var(--ink);
+    width:42px; height:42px; border-radius:50%; cursor:pointer; font-size:1.1rem;
+    display:flex; align-items:center; justify-content:center; transition:all 0.2s;
+  }
+  .nav-btn:hover{ border-color:var(--lime); color:var(--lime); }
+  .nav-btn:disabled{ opacity:0.25; cursor:default; }
+  .nav-btn:disabled:hover{ border-color:var(--line); color:var(--ink); }
+  #slide-counter{ color:var(--ink-faint); font-size:0.85rem; letter-spacing:0.1em; pointer-events:auto; }
+  #slide-counter .current{ color:var(--lime); }
+  #dots{ position:fixed; top:1.6rem; left:50%; transform:translateX(-50%); display:flex; gap:0.4rem; z-index:10; }
+  .dot{ width:6px; height:6px; border-radius:50%; background:var(--line); cursor:pointer; transition:background 0.2s, transform 0.2s; }
+  .dot.active{ background:var(--lime); transform:scale(1.4); }
+
+  @media (prefers-reduced-motion: reduce){
+    .seal{ transition:none; }
+    #deck{ transition:none; }
+  }
+  @media(max-width:640px){
+    #nav-controls{ padding:1rem 1.2rem; }
+    .nav-btn{ width:36px; height:36px; }
+  }
+
+  /* ===== COMPACTACIÓN MÓVIL ===== */
+  @media (max-width:480px), (max-height:720px){
+    .slide{ padding:2.6vh 5vw 6vh; }
+    .eyebrow{ font-size:0.62rem; margin-bottom:0.6rem; }
+    h2{ font-size:clamp(1.5rem, 6.5vw, 2.4rem); margin-bottom:0.6rem; }
+    .lede{ font-size:0.82rem; line-height:1.4; }
+
+    .hero-mid .display{ font-size:clamp(2.1rem, 12vw, 3.6rem); }
+    .hero-sub{ font-size:0.85rem; margin-top:0.7rem; }
+    .hero-top, .hero-bottom{ font-size:0.62rem; }
+    .hero-bottom{ padding-top:0.8rem; }
+    .hero-author strong{ font-size:0.8rem; }
+
+    .insight-box{ padding:1rem 1.1rem; margin-top:1rem; }
+    .insight-box .qmark{ font-size:1.9rem; }
+    .insight-box p{ font-size:0.86rem; }
+
+    .verdict-row{ padding:0.5rem 0; font-size:0.75rem; gap:0.6rem; }
+    .grid2{ gap:1.2rem; }
+
+    .reg-timeline{ margin-top:1rem; }
+    .reg-item{ grid-template-columns:1fr; gap:0.3rem; padding:0.8rem 0; }
+    .reg-item .law{ font-size:0.8rem; }
+    .reg-item p{ font-size:0.78rem; }
+    .reg-note{ font-size:0.7rem; margin-top:0.8rem; }
+
+    .roles{ margin-top:0.9rem; }
+    .role-card{ padding:0.9rem 0.9rem; }
+    .role-card h3{ font-size:1.1rem; margin:0.35rem 0 0.4rem; }
+    .role-card p{ font-size:0.76rem; line-height:1.35; }
+
+    .cert-mini{ padding:1rem; margin-top:1rem; max-width:100%; }
+    .cert-row{ font-size:0.66rem; padding:0.32rem 0; }
+    .cert-hash{ font-size:0.54rem; margin-top:0.5rem; }
+
+    .tiers{ margin-top:0.8rem; gap:0.5rem; }
+    .tier{ padding:0.6rem 0.6rem; min-width:100px; }
+    .tier .badge{ width:20px; height:20px; margin-bottom:0.3rem; }
+    .tier h5{ font-size:0.64rem; margin-bottom:0.2rem; }
+    .tier p{ font-size:0.6rem; line-height:1.3; }
+
+    .flat-list{ margin-top:0.9rem; }
+    .flat-item{ padding:0.6rem 0; gap:0.8rem; grid-template-columns:80px 1fr; }
+    .flat-item p{ font-size:0.78rem; }
+
+    .seal{ width:90px; height:90px; margin-bottom:1rem; }
+    .seal-text .big{ font-size:0.7rem; }
+    .seal-text .small{ font-size:0.42rem; }
+    #cta h2{ font-size:clamp(1.7rem,7vw,2.6rem); }
+    .cta-contact{ font-size:0.85rem; }
+    .cta-sub{ font-size:0.7rem; }
+
+    #dots{ top:0.8rem; }
+    #nav-controls{ padding:0.8rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="hash-bg"></canvas>
+<div id="dots"></div>
+
+<div id="deck">
+
+  <!-- 00 — PORTADA -->
+  <section class="slide" id="hero">
+    <div class="slide-inner">
+      <div class="hero-top">
+        <span>ROSETTA LABS // EAB-64 TRUST SEAL — V2</span>
+        <span>SANTIAGO, CHILE — 2026</span>
+      </div>
+      <div class="hero-mid">
+        <div class="hero-ghost-seal" aria-hidden="true"></div>
+        <div class="eyebrow">Del sandbox al sello de confianza</div>
+        <h1 class="display">Prueba,<br>no promesa<span class="accent">.</span></h1>
+        <p class="hero-sub">Evidencia criptográfica con validez legal bajo Ley 19.799 — no una autodeclaración de ética de IA.</p>
+      </div>
+      <div class="hero-bottom">
+        <span id="hero-position">01 / 08</span>
+        <div class="hero-author">
+          <strong>Marco Bulgarini Torres</strong>
+          Fundador, Rosetta Labs — Creador del Protocolo EAB-64
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 — EL PROBLEMA -->
+  <section class="slide" id="problema">
+    <div class="slide-inner">
+      <div class="eyebrow">01 — El Problema</div>
+      <div class="grid2">
+        <div>
+          <h2>La ética<br>de papel<span class="accent">.</span></h2>
+          <p class="lede">Un principio ético sin mecanismo de verificación técnica no sobrevive el primer trimestre de producción. La ciberseguridad y la gobernanza de datos ya nos enseñaron esta lección.</p>
+          <div class="insight-box">
+            <span class="qmark">&ldquo;</span>
+            <p>Digo que usamos IA de forma responsable. Pero si mañana el directorio, un regulador o la prensa me pide probarlo, no tengo nada que mostrar más allá de un documento que escribimos nosotros mismos.</p>
+            <div class="role">CISO — Empresa regulada, Chile</div>
+          </div>
+        </div>
+        <div>
+          <div class="verdict-row"><span class="mark yes">✓</span> Lo que se mide y verifica criptográficamente, se cumple.</div>
+          <div class="verdict-row"><span class="mark no">✕</span> Lo que se deja a la buena fe corporativa, se ignora en producción.</div>
+          <div class="verdict-row"><span class="mark no">✕</span> "Usamos un modelo local" — sin forma de verificarlo en tiempo real.</div>
+          <div class="verdict-row"><span class="mark no">✕</span> "Cumplimos la Ley 21.719" — una declaración, no una prueba.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 — LA URGENCIA REGULATORIA (nuevo pilar) -->
+  <section class="slide" id="urgencia">
+    <div class="slide-inner">
+      <div class="eyebrow">02 — La Urgencia Regulatoria</div>
+      <h2>La gobernanza<br>dejó de ser<br>opcional<span class="accent">.</span></h2>
+      <p class="lede">Chile ya fiscaliza ciberseguridad y protección de datos con potestad sancionatoria activa. La gobernanza de IA es el próximo frente — no la excepción.</p>
+      <div class="reg-timeline">
+        <div class="reg-item">
+          <div class="when">Mar 2025</div>
+          <div><div class="law">Ley 21.663 — Marco de Ciberseguridad</div><p>La ANCI ya fiscaliza gestión de riesgos y reporte de incidentes en servicios esenciales — con multas de hasta 40.000 UTM.</p></div>
+        </div>
+        <div class="reg-item">
+          <div class="when">Dic 2026</div>
+          <div><div class="law">Ley 21.719 — Protección de Datos</div><p>Exige demostrar tratamiento responsable de datos personales, con agencia sancionadora propia y DPO obligatorio.</p></div>
+        </div>
+        <div class="reg-item">
+          <div class="when">Próximo</div>
+          <div><div class="law">Gobernanza de IA</div><p>El mismo estándar de "demuéstralo, no lo declares" ya llega a los sistemas de IA en producción.</p></div>
+        </div>
+      </div>
+      <p class="reg-note">Ninguna de estas leyes regula IA de forma directa hoy — pero fijan el estándar de rigor que el mercado ya exige a cualquier sistema crítico. El Trust Seal se adelanta a ese estándar.</p>
+    </div>
+  </section>
+
+  <!-- 03 — LA SOLUCIÓN: SEPARACIÓN DE PODERES -->
+  <section class="slide" id="solucion">
+    <div class="slide-inner">
+      <div class="eyebrow">03 — La Solución</div>
+      <h2>Separamos poder<br>para generar<br>confianza<span class="accent">.</span></h2>
+      <p class="lede">Ningún actor certifica su propio trabajo. Esa separación es lo que convierte al sello en algo creíble frente a un banco, un inversionista o un regulador.</p>
+      <div class="roles">
+        <div class="role-card">
+          <div class="tag">Define</div>
+          <h3>Academia + Comité Ético</h3>
+          <p>Determinan qué se audita y qué se penaliza. El criterio queda en manos de quienes forman a los profesionales del país.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Opera</div>
+          <h3>Rosetta Labs</h3>
+          <p>Codifica la infraestructura técnica y produce la evidencia. No es juez de su propio trabajo.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Certifica</div>
+          <h3>El Comité</h3>
+          <p>Revisa la evidencia técnica y toma la decisión final de certificar o revocar el sello.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 — CÓMO FUNCIONA (trinomio) -->
+  <section class="slide" id="trinomio">
+    <div class="slide-inner">
+      <div class="eyebrow">04 — Cómo Funciona</div>
+      <h2>Verificable,<br>independiente<br>y forense<span class="accent">.</span></h2>
+      <p class="lede">Ningún competidor tiene los tres atributos juntos — por eso el sello resiste escrutinio, no solo se exhibe.</p>
+      <div class="roles">
+        <div class="role-card">
+          <div class="tag">Verificable</div>
+          <h3>Merkle Root + Ed25519</h3>
+          <p>QR público consultable por cualquier tercero. No hay que confiar — se comprueba.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Independiente</div>
+          <h3>Separación de poderes</h3>
+          <p>Quien define el criterio nunca es quien opera la infraestructura ni quien certifica.</p>
+        </div>
+        <div class="role-card">
+          <div class="tag">Forense</div>
+          <h3>Ley 19.799 + HSM FIPS 140-2 L3</h3>
+          <p>Firma Electrónica Avanzada con valor probatorio ante fiscalización o litigio — no solo un QR.</p>
+        </div>
+      </div>
+      <div class="cert-mini">
+        <div class="cert-row"><span class="k">Aplicación</span><span class="v">Scoring Crediticio v2.1</span></div>
+        <div class="cert-row"><span class="k">Modelo detectado</span><span class="v">Llama 3 70B — 99% confianza</span></div>
+        <div class="cert-row"><span class="k">Fugas de PII (10.000 tx)</span><span class="v yes">0 detectadas</span></div>
+        <div class="cert-row"><span class="k">Nivel</span><span class="v yes">EAB-64 Verificado — Plata</span></div>
+        <div class="cert-hash">MERKLE ROOT: a3f8c2d9e1b4f7a2c6d3e8f1b9a4c7d2...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 — NIVELES DE MADUREZ -->
+  <section class="slide" id="niveles">
+    <div class="slide-inner">
+      <div class="eyebrow">05 — Niveles</div>
+      <h2>Un estándar<br>que escala<span class="accent">.</span></h2>
+      <p class="lede">El mismo sello, tres niveles de madurez — no un certificado de una sola vez que caduca en la práctica.</p>
+      <div class="tiers">
+        <div class="tier tier-cobre">
+          <div class="badge"></div>
+          <h5>Cobre — Nivel 1</h5>
+          <p>Declaraciones verificadas. Modelo real vs. declarado, soberanía de datos, DLP semántico.</p>
+        </div>
+        <div class="tier tier-plata">
+          <div class="badge"></div>
+          <h5>Plata — Nivel 2</h5>
+          <p>Comportamiento verificado. Detección de sesgos en decisiones sensibles, machine unlearning certificado.</p>
+        </div>
+        <div class="tier tier-oro">
+          <div class="badge"></div>
+          <h5>Oro — Nivel 3</h5>
+          <p>Sellado forense Tier-2. Merkle Root firmado en HSM, validez legal ante fiscalización.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 — RESPALDO -->
+  <section class="slide" id="respaldo">
+    <div class="slide-inner">
+      <div class="eyebrow">06 — Respaldo</div>
+      <h2>No partimos<br>de cero<span class="accent">.</span></h2>
+      <div class="flat-list">
+        <div class="flat-item">
+          <div class="idx">Precedente</div>
+          <p><strong>Nemko / Samsung, Corea (2026).</strong> El modelo "sandbox + sello" ya demostró que funciona a escala internacional.</p>
+        </div>
+        <div class="flat-item">
+          <div class="idx">Técnica</div>
+          <p><strong>AWS Chile.</strong> Primera región operativa a fines de 2026 — infraestructura soberana desde el día uno.</p>
+        </div>
+        <div class="flat-item">
+          <div class="idx">Gremial</div>
+          <p><strong>ACTI.</strong> El gremio tecnológico más antiguo de Chile (40 años), como estándar de calidad para licitar con el Estado.</p>
+        </div>
+        <div class="flat-item">
+          <div class="idx">Académica</div>
+          <p><strong>Universidades afiliadas.</strong> Validación científica independiente de las métricas antes de anunciarlas públicamente.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 — CTA / CIERRE -->
+  <section class="slide" id="cta">
+    <div class="slide-inner">
+      <div class="eyebrow">07 — Conversemos</div>
+      <div class="seal" id="seal">
+        <div class="seal-text"><span class="big">EAB-64</span><span class="small">Verificado</span></div>
+      </div>
+      <h2>Un sello que<br>se puede<br>verificar<span class="accent">.</span></h2>
+      <div class="cta-contact">eab@globalflow.tech</div>
+      <div class="cta-sub">Marco Bulgarini Torres — Rosetta Labs · Disponibilidad semana del 22 al 26 de julio</div>
+    </div>
+  </section>
+
+</div>
+
+<div id="nav-controls">
+  <button class="nav-btn" id="prev-btn" aria-label="Anterior">←</button>
+  <span id="slide-counter"><span class="current">01</span> / <span id="total-slides">--</span></span>
+  <button class="nav-btn" id="next-btn" aria-label="Siguiente">→</button>
+</div>
+
+<script>
+  const deck = document.getElementById('deck');
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const counter = document.getElementById('slide-counter');
+  const dotsWrap = document.getElementById('dots');
+  document.getElementById('total-slides').textContent = String(total).padStart(2, '0');
+  const heroPos = document.getElementById('hero-position');
+  if(heroPos) heroPos.textContent = `01 / ${String(total).padStart(2,'0')}`;
+
+  slides.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.addEventListener('click', () => goTo(i));
+    dotsWrap.appendChild(dot);
+  });
+  const dots = document.querySelectorAll('.dot');
+
+  function setVH(){
+    document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px');
+  }
+  window.addEventListener('resize', setVH);
+  setVH();
+
+  function goTo(index){
+    current = Math.max(0, Math.min(total - 1, index));
+    deck.style.transform = `translateX(-${current * 100}vw)`;
+    counter.querySelector('.current').textContent = String(current + 1).padStart(2, '0');
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+
+    if(slides[current].id === 'cta'){
+      setTimeout(() => document.getElementById('seal').classList.add('stamped'), 300);
+    }
+  }
+
+  prevBtn.addEventListener('click', () => goTo(current - 1));
+  nextBtn.addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') goTo(current + 1);
+    if(e.key === 'ArrowLeft' || e.key === 'PageUp') goTo(current - 1);
+    if(e.key === 'Home') goTo(0);
+    if(e.key === 'End') goTo(total - 1);
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    if(Math.abs(dx) > 50){ dx < 0 ? goTo(current + 1) : goTo(current - 1); }
+  }, {passive:true});
+
+  goTo(0);
+
+  const canvas = document.getElementById('hash-bg');
+  const ctx = canvas.getContext('2d');
+  let w, h, cols, drops;
+  const chars = '0123456789abcdef';
+
+  function resizeCanvas(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    cols = Math.floor(w / 18);
+    drops = new Array(cols).fill(0).map(() => Math.random() * -50);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function draw(){
+    ctx.fillStyle = 'rgba(10,14,26,0.07)';
+    ctx.fillRect(0,0,w,h);
+    ctx.font = '13px "IBM Plex Mono", monospace';
+    for(let i=0;i<cols;i++){
+      const text = chars[Math.floor(Math.random()*chars.length)];
+      const y = drops[i]*18;
+      ctx.fillStyle = Math.random() > 0.985 ? 'rgba(200,255,61,0.7)' : 'rgba(139,148,171,0.35)';
+      ctx.fillText(text, i*18, y);
+      if(y > h && Math.random() > 0.98) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!prefersReduced){
+    setInterval(draw, 60);
+  } else {
+    ctx.fillStyle = '#0a0e1a';
+    ctx.fillRect(0,0,w,h);
+  }
+</script>
+
+</body>
+</html>
